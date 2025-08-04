@@ -49,29 +49,23 @@ module.exports.renderEditForm = async (req, res) => {
     req.flash("error", "listing you request for does not exist");
     return res.redirect("/listings");
   }
-  res.render("listings/edit.ejs", { listing });
+
+  let originalImageUrl = listing.image.url;
+  originalImageUrl = originalImageUrl.replace("/upload", "/upload/w_150");
+  res.render("listings/edit.ejs", { listing, originalImageUrl });
 };
 module.exports.updateListing = async (req, res) => {
-  const { id } = req.params;
-  const listingData = req.body.listing;
+  let { id } = req.params;
+  let listing = await Listing.findByIdAndUpdate(id, { ...req.body.listing });
 
-  const listing = await Listing.findById(id);
-
-  listing.title = listingData.title;
-  listing.description = listingData.description;
-  listing.price = listingData.price;
-  listing.location = listingData.location;
-  listing.country = listingData.country;
-
-  // ✅ Safely update image nested field
-  if (!listing.image) {
-    listing.image = {};
+  if (typeof req.file !== "undefined") {
+    let url = req.file.path;
+    let filename = req.file.filename;
+    listing.image = { url, filename };
+    await listing.save();
   }
-  listing.image.url = listingData.image?.url || listing.image.url;
 
-  await listing.save();
-  req.flash("success", "new listing updated!");
-
+  req.flash("success", "Listing Updated!");
   res.redirect(`/listings/${id}`);
 };
 
